@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Card Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Card Tracker" />
+  <meta name="theme-color" content="#1D9E75" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --green: #1D9E75;
+      --green-light: #e1f5ee;
+      --green-dark: #0f6e56;
+      --red: #E24B4A;
+      --red-light: #fcebeb;
+      --amber: #EF9F27;
+      --amber-light: #faeeda;
+      --bg: #f5f5f5;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f0f;
+        --card: #1c1c1e;
+        --text: #f2f2f7;
+        --text-muted: #8e8e93;
+        --border: #2c2c2e;
+        --green-light: #0a2e22;
+        --red-light: #2e0f0f;
+        --amber-light: #2e1f05;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .header {
+      background: var(--green);
+      color: white;
+      padding: 52px 20px 20px;
+      padding-top: calc(52px + env(safe-area-inset-top));
+    }
+
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+
+    .balance-hero {
+      background: var(--green-dark);
+      color: white;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .balance-hero .label { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.05em; }
+    .balance-hero .amount { font-size: 36px; font-weight: 700; margin-top: 2px; }
+    .balance-hero .edit-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .content { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    .warning {
+      background: var(--amber-light);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #633806;
+    }
+    @media (prefers-color-scheme: dark) {
+      .warning { color: #fac775; }
+    }
+
+    .cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .card .clabel { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+    .card .cval { font-size: 20px; font-weight: 700; }
+    .card .cval.green { color: var(--green); }
+    .card .cval.red { color: var(--red); }
+
+    .prog-card { background: var(--card); border-radius: var(--radius); padding: 14px; border: 1px solid var(--border); }
+    .prog-header { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+    .prog-header span:last-child { font-weight: 600; color: var(--text); }
+    .prog-bg { background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease, background 0.4s ease; }
+
+    .add-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 600; border: none; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .tab.active-charge { color: var(--red); border-bottom: 2px solid var(--red); }
+    .tab.active-payment { color: var(--green); border-bottom: 2px solid var(--green); }
+
+    .form-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    .input-row { display: flex; gap: 10px; }
+
+    .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .input-group label { font-size: 12px; color: var(--text-muted); }
+    .input-group input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+    }
+    .input-group input:focus { border-color: var(--green); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip:active { background: var(--green-light); color: var(--green); border-color: var(--green); }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      color: white;
+      transition: opacity 0.15s;
+    }
+    .submit-btn:active { opacity: 0.85; }
+    .submit-btn.charge { background: var(--red); }
+    .submit-btn.payment { background: var(--green); }
+
+    .txn-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+    .txn-title { padding: 14px 14px 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .txn-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
+    .txn-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .txn-icon.charge { background: var(--red-light); color: var(--red); }
+    .txn-icon.payment { background: var(--green-light); color: var(--green); }
+    .txn-info { flex: 1; min-width: 0; }
+    .txn-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .txn-date { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .txn-right { display: flex; align-items: center; gap: 8px; }
+    .txn-amount { font-size: 15px; font-weight: 700; }
+    .txn-amount.charge { color: var(--red); }
+    .txn-amount.payment { color: var(--green); }
+    .del-btn { background: none; border: none; color: var(--text-muted); font-size: 15px; cursor: pointer; padding: 4px; }
+    .del-btn:active { color: var(--red); }
+
+    .empty { padding: 32px 14px; text-align: center; color: var(--text-muted); font-size: 14px; }
+    .empty i { font-size: 32px; display: block; margin-bottom: 8px; opacity: 0.4; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+      width: 100%;
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 14px; }
+    .modal input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 18px;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .modal input:focus { border-color: var(--green); }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-btns button { flex: 1; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 600; border: none; cursor: pointer; }
+    .modal-btns .cancel { background: var(--border); color: var(--text); }
+    .modal-btns .confirm { background: var(--green); color: white; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💳 Card Tracker</h1>
+  <p>Your spending, always in check</p>
+</div>
+
+<div class="balance-hero">
+  <div>
+    <div class="label">Current balance</div>
+    <div class="amount" id="balanceDisplay">—</div>
+  </div>
+  <button class="edit-btn" onclick="openModal()"><i class="fa fa-pencil"></i> Edit</button>
+</div>
+
+<div class="content">
+
+  <div id="warningBanner" style="display:none;" class="warning">
+    <i class="fa fa-triangle-exclamation" style="font-size:18px; flex-shrink:0;"></i>
+    <span>Heads up — you've spent over 30% of your balance this month!</span>
+  </div>
+
+  <div class="cards-row">
+    <div class="card">
+      <div class="clabel"><i class="fa fa-arrow-up-right-from-square"></i> Charged</div>
+      <div class="cval red" id="chargedVal">$0.00</div>
+    </div>
+    <div class="card">
+      <div class="clabel"><i class="fa fa-arrow-down-left"></i> Received</div>
+      <div class="cval green" id="paidVal">$0.00</div>
+    </div>
+  </div>
+
+  <div class="prog-card" id="progressWrap" style="display:none;">
+    <div class="prog-header">
+      <span>Spent this month</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="prog-bg">
+      <div class="prog-fill" id="progressFill" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <div class="add-card">
+    <div class="tabs">
+      <button class="tab active-charge" id="tabCharge" onclick="setMode('charge')">
+        <i class="fa fa-minus"></i> Charge
+      </button>
+      <button class="tab" id="tabPayment" onclick="setMode('payment')">
+        <i class="fa fa-plus"></i> Payment / Income
+      </button>
+    </div>
+    <div class="form-body">
+      <div class="input-row">
+        <div class="input-group" style="max-width:130px;">
+          <label>Amount ($)</label>
+          <input type="number" id="amountInput" placeholder="0.00" inputmode="decimal" min="0" step="0.01" />
+        </div>
+        <div class="input-group">
+          <label>Description</label>
+          <input type="text" id="descInput" placeholder="Tap a tag or type..." onfocus="showChips()" />
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <button class="submit-btn charge" id="addBtn" onclick="addTransaction()">Add Charge</button>
+    </div>
+  </div>
+
+  <div class="txn-card">
+    <div class="txn-title">Transactions</div>
+    <div id="txnList">
+      <div class="empty"><i class="fa fa-receipt"></i>No transactions yet.</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>Set starting balance</h2>
+    <input type="number" id="modalInput" placeholder="e.g. 5000" inputmode="decimal" />
+    <div class="modal-btns">
+      <button class="cancel" onclick="closeModal()">Cancel</button>
+      <button class="confirm" onclick="confirmLimit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = { limit: null, transactions: [] };
+  let mode = 'charge';
+
+  const chargeChips = [
+    ['fa-cart-shopping','Groceries'],['fa-utensils','Restaurant'],['fa-martini-glass','Bar'],
+    ['fa-mug-hot','Coffee'],['fa-gas-pump','Gas'],['fa-bag-shopping','Shopping'],
+    ['fa-pills','Pharmacy'],['fa-car','Transport'],['fa-tv','Streaming'],['fa-bolt','Utilities']
+  ];
+  const paymentChips = [
+    ['fa-briefcase','Work'],['fa-gift','Gift'],['fa-right-left','Transfer'],
+    ['fa-rotate-left','Refund'],['fa-pen-nib','Freelance'],['fa-building-columns','Salary'],
+    ['fa-mobile','Side hustle'],['fa-ellipsis','Other']
+  ];
+
+  function load() {
+    try {
+      const s = localStorage.getItem('cc_tracker');
+      if (s) state = JSON.parse(s);
+    } catch(e) {}
+    if (state.limit) document.getElementById('modalInput').value = state.limit;
+    render();
+  }
+
+  function save() {
+    try { localStorage.setItem('cc_tracker', JSON.stringify(state)); } catch(e) {}
+  }
+
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('modalInput').focus(), 100);
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+
+  function confirmLimit() {
+    const v = parseFloat(document.getElementById('modalInput').value);
+    if (!v || v <= 0) return;
+    state.limit = v;
+    save(); render(); closeModal();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('tabCharge').className = 'tab' + (m==='charge'?' active-charge':'');
+    document.getElementById('tabPayment').className = 'tab' + (m==='payment'?' active-payment':'');
+    const btn = document.getElementById('addBtn');
+    btn.textContent = m === 'charge' ? 'Add Charge' : 'Add Payment';
+    btn.className = 'submit-btn ' + m;
+    document.getElementById('descInput').value = '';
+    renderChips();
+  }
+
+  function renderChips() {
+    const list = mode === 'charge' ? chargeChips : paymentChips;
+    document.getElementById('chips').innerHTML = list.map(([icon, label]) =>
+      `<button class="chip" onclick="pickChip('${label}')"><i class="fa fa-fw ${icon}"></i>${label}</button>`
+    ).join('');
+  }
+
+  function showChips() {
+    renderChips();
+  }
+
+  function pickChip(label) {
+    document.getElementById('descInput').value = label;
+    document.getElementById('amountInput').focus();
+  }
+
+  function addTransaction() {
+    const amt = parseFloat(document.getElementById('amountInput').value);
+    const desc = document.getElementById('descInput').value.trim() || (mode === 'charge' ? 'Charge' : 'Payment');
+    if (!amt || amt <= 0) { document.getElementById('amountInput').focus(); return; }
+    const now = new Date();
+    state.transactions.unshift({
+      id: Date.now(), type: mode, amount: amt, desc,
+      date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    });
+    document.getElementById('amountInput').value = '';
+    document.getElementById('descInput').value = '';
+    save(); render();
+  }
+
+  function deleteTransaction(id) {
+    if (!confirm('Remove this transaction?')) return;
+    state.transactions = state.transactions.filter(t => t.id !== id);
+    save(); render();
+  }
+
+  function fmt(n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function render() {
+    const now = new Date();
+    const m = now.getMonth(), y = now.getFullYear();
+    const monthTxns = state.transactions.filter(t => { const d = new Date(t.id); return d.getMonth()===m && d.getFullYear()===y; });
+    const monthCharged = monthTxns.filter(t=>t.type==='charge').reduce((s,t)=>s+t.amount,0);
+    const monthPaid = monthTxns.filter(t=>t.type==='payment').reduce((s,t)=>s+t.amount,0);
+    const totalCharged = state.transactions.filter(t=>t.type==='charge').reduce((s,t)=>s+t.amount,0);
+    const totalPaid = state.transactions.filter(t=>t.type==='payment').reduce((s,t)=>s+t.amount,0);
+
+    document.getElementById('chargedVal').textContent = fmt(monthCharged);
+    document.getElementById('paidVal').textContent = fmt(monthPaid);
+
+    if (state.limit != null) {
+      const current = Math.max(0, state.limit + totalPaid - totalCharged);
+      document.getElementById('balanceDisplay').textContent = fmt(current);
+      const spendPct = current > 0 ? Math.min(100, Math.round((monthCharged / current) * 100)) : 0;
+      document.getElementById('progressPct').textContent = spendPct + '%';
+      const fill = document.getElementById('progressFill');
+      fill.style.width = spendPct + '%';
+      fill.style.background = spendPct >= 30 ? '#E24B4A' : '#1D9E75';
+      document.getElementById('progressWrap').style.display = 'block';
+      document.getElementById('warningBanner').style.display = spendPct >= 30 ? 'flex' : 'none';
+    }
+
+    const list = document.getElementById('txnList');
+    if (!state.transactions.length) {
+      list.innerHTML = '<div class="empty"><i class="fa fa-receipt"></i>No transactions yet.</div>';
+      return;
+    }
+    list.innerHTML = state.transactions.map(t => `
+      <div class="txn-item">
+        <div class="txn-icon ${t.type}"><i class="fa fa-fw fa-${t.type==='charge'?'arrow-up-right-from-square':'arrow-down-left'}"></i></div>
+        <div class="txn-info">
+          <div class="txn-name">${t.desc}</div>
+          <div class="txn-date">${t.date}</div>
+        </div>
+        <div class="txn-right">
+          <span class="txn-amount ${t.type}">${t.type==='charge'?'-':'+'} ${fmt(t.amount)}</span>
+          <button class="del-btn" onclick="deleteTransaction(${t.id})" aria-label="Delete"><i class="fa fa-trash"></i></button>
+        </div>
+      </div>`).join('');
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  renderChips();
+  load();
+</script>
+</body>
+</html>
